@@ -104,7 +104,7 @@ public class OrderService {
             log.info("   -> Restored Customer: {} to /Customers", dbOrder.getCustomer().getCustomerId());
         }
 
-        // C. Restore /Products (MISSING PART FIXED)
+        // C. Restore /Products
         if (dbOrder.getItems() != null) {
             for (OrderItem item : dbOrder.getItems()) {
                 productsTemplate.put(item.getProductId(), item);

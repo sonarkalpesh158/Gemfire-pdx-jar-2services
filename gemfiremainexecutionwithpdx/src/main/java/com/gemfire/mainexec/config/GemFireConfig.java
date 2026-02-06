@@ -17,7 +17,6 @@ public class GemFireConfig {
     @Bean
     public MappingPdxSerializer pdxSerializer() {
         MappingPdxSerializer serializer = new MappingPdxSerializer();
-        // Ensure this matches your PDX JAR package
         serializer.setIncludeTypeFilters(type -> type.toString().startsWith("com.gem.pdx.Gemfirewithpdxandregions.domain"));
         return serializer;
     }
