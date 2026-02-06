@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cache
+        xmlns="http://geode.apache.org/schema/cache"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://geode.apache.org/schema/cache http://geode.apache.org/schema/cache/cache-1.0.xsd"
+        version="1.0">
+
+    <disk-store name="myDiskStore" auto-compact="true" allow-force-compaction="true">
+        <disk-dirs>
+            <disk-dir>.</disk-dir>
+        </disk-dirs>
+    </disk-store>
+
+    <pdx read-serialized="true" persistent="true" disk-store-name="myDiskStore">
+        <pdx-serializer>
+            <class-name>org.apache.geode.pdx.ReflectionBasedAutoSerializer</class-name>
+            <parameter name="classes">
+                <string>com.gem.pdx.Gemfirewithpdxandregions.domain.*</string>
+            </parameter>
+        </pdx-serializer>
+    </pdx>
+
+    <region name="Orders" refid="PARTITION_PERSISTENT">
+        <region-attributes disk-store-name="myDiskStore"/>
+    </region>
+
+    <region name="Customers" refid="PARTITION_PERSISTENT">
+        <region-attributes disk-store-name="myDiskStore"/>
+    </region>
+
+    <region name="Products" refid="PARTITION_PERSISTENT">
+        <region-attributes disk-store-name="myDiskStore"/>
+    </region>
+
+</cache>

@@ -1,0 +1,76 @@
+version: '3.8'
+services:
+  # --- 1. GEMFIRE SERVER ---
+  gemfire:
+    image: apachegeode/geode:latest
+    container_name: gemfire-server
+    hostname: gemfire
+    restart: always
+    ports:
+      - "10334:10334"
+      - "40404:40404"
+      - "7070:7070"
+    volumes:
+      - gemfire-data:/data
+      - ./cache.xml:/data/cache.xml
+      - ./Gemfirewithpdxandregions/target/Gemfirewithpdxandregions-0.0.1-SNAPSHOT.jar:/data/domain.jar
+    command: >
+      sh -c "
+      echo '--- 1. Cleaning up old locks ---' &&
+      mkdir -p /data/locator1 /data/server1 &&
+      rm -f /data/locator1/*.pid &&
+      rm -f /data/server1/*.pid &&
+      echo '--- 2. Starting Locator ---' &&
+      gfsh start locator --name=locator1 --dir=/data/locator1 --port=10334 --hostname-for-clients=gemfire --bind-address=gemfire --J=-Djava.net.preferIPv4Stack=true &&
+      echo '--- 3. Deploying PDX Domain JAR ---' &&
+      gfsh -e 'connect --locator=gemfire[10334]' -e 'deploy --jar=/data/domain.jar' &&
+      echo '--- 4. Starting Server with XML ---' &&
+      gfsh start server --name=server1 --dir=/data/server1 --locators=gemfire[10334] --bind-address=gemfire --hostname-for-clients=gemfire --cache-xml-file=/data/cache.xml --J=-Djava.net.preferIPv4Stack=true &&
+      tail -f /dev/null"
+    healthcheck:
+      test: ["CMD-SHELL", "gfsh -e 'connect --locator=gemfire[10334]' -e 'list members'"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+
+  # --- 2. MYSQL ---
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: poc_db
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      interval: 10s
+      retries: 5
+
+  # --- 3. SPRING BOOT APP ---
+  app-service:
+    build:
+      context: ./gemfiremainexecutionwithpdx
+      dockerfile: Dockerfile
+    container_name: spring-app
+    restart: on-failure
+    ports:
+      - "9090:8080"
+    depends_on:
+      gemfire:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_DATA_GEMFIRE_POOL_LOCATORS: "gemfire[10334]"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://mysql:3306/poc_db?useSSL=false&allowPublicKeyRetrieval=true"
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+
+volumes:
+  gemfire-data:
+  mysql-data:
